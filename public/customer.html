@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyamirama Pharmacy</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        header {
+            background-color: #27ae60;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-btn {
+            background: white;
+            color: #27ae60;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Cards & Items */
+        .medicine-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price {
+            font-weight: bold;
+            color: #27ae60;
+            font-size: 18px;
+        }
+
+        .btn {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Cart */
+        .cart-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #e67e22;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            font-size: 24px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: red;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 200;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 400px;
+            margin: 80px auto;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .order-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>🏥 Nyamirama</h1>
+        <div class="header-right">
+            <span id="userDisplay" style="display:none;">Hi, <b id="userNameSpan"></b></span>
+            <button id="authBtn" class="user-btn" onclick="openAuthModal()">Login</button>
+            <button id="logoutBtn" class="user-btn" style="display:none; background:#e74c3c; color:white;"
+                onclick="logout()">Logout</button>
+            <button id="historyBtn" class="user-btn" style="display:none;" onclick="openHistory()">My Orders</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div style="padding: 10px 0;">
+            <input type="text" id="searchBar" placeholder="Search medicines...">
+        </div>
+        <div id="medicineList"></div>
+    </div>
+
+    <!-- Cart Button -->
+    <button class="cart-btn" onclick="openCart()">🛒<span class="cart-count" id="cartCount">0</span></button>
+
+    <!-- AUTH MODAL -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <h2 id="authTitle">Login</h2>
+            <input type="text" id="authUsername" placeholder="Username">
+            <input type="password" id="authPassword" placeholder="Password">
+            <button class="btn" style="width:100%" onclick="handleAuth()">Login</button>
+            <p style="text-align:center; margin-top:10px; cursor:pointer; color:#3498db;" onclick="toggleAuthMode()">
+                Don't have an account? Register</p>
+            <button onclick="document.getElementById('authModal').style.display='none'"
+                style="width:100%; margin-top:10px; background:#95a5a6; color:white; border:none; padding:10px;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- HISTORY MODAL -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <h2>My Order History</h2>
+            <div id="historyList"></div>
+            <button onclick="document.getElementById('historyModal').style.display='none'"
+                style="width:100%; margin-top:20px; background:#95a5a6; color:white; border:none; padding:10px;">Close</button>
+        </div>
+    </div>
+
+    <!-- CART MODAL -->
+    <div id="cartModal" class="modal">
+        <div class="modal-content">
+            <h2>Your Cart</h2>
+            <div id="cartItems"></div>
+            <hr>
+            <div class="form-group">
+                <label>Upload Prescription (If required)</label>
+                <input type="file" id="prescriptionFile" accept="image/*">
+            </div>
+            <input type="text" id="custName" placeholder="Your Name">
+            <input type="text" id="custPhone" placeholder="Phone Number">
+            <textarea id="custAddress" placeholder="Delivery Address"></textarea>
+            <button class="btn" style="width:100%" onclick="placeOrder()">Place Order</button>
+            <button onclick="closeCart()"
+                style="width:100%; margin-top:10px; background:#95a5a6; color:white; border:none; padding:10px;">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://192.168.0.186:5000/api';
+        let medicines = [], cart = [], isRegisterMode = false, currentUser = null;
+
+        // ... inside handleAuth function ...
+        if (res.ok) {
+            if (isRegisterMode) {
+                alert("Registration successful! Please login.");
+                toggleAuthMode();
+            } else {
+                localStorage.setItem('customerToken', data.accessToken);
+                localStorage.setItem('customerName', data.username);
+                // ADD THIS LINE: Save userId
+                localStorage.setItem('customerId', data.userId);
+
+                currentUser = { token: data.accessToken, username: data.username, userId: data.userId };
+                updateUIForLogin();
+            }
+        }
+        // ...login check remains the same...
+        window.onload = function () {
+            const token = localStorage.getItem('customerToken');
+            const username = localStorage.getItem('customerName');
+            const userId = localStorage.getItem('customerId'); // Get ID
+
+            if (token && username) {
+                currentUser = { token, username, userId }; // Add ID to object
+                updateUIForLogin();
+            }
+            loadMedicines();
+        };
+
+        function updateUIForLogin() {
+            document.getElementById('authBtn').style.display = 'none';
+            document.getElementById('logoutBtn').style.display = 'block';
+            document.getElementById('historyBtn').style.display = 'block';
+            document.getElementById('userDisplay').style.display = 'block';
+            document.getElementById('userNameSpan').innerText = currentUser.username;
+            // Pre-fill name
+            document.getElementById('custName').value = currentUser.username;
+        }
+
+        function openAuthModal() {
+            document.getElementById('authModal').style.display = 'block';
+        }
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('authTitle').innerText = isRegisterMode ? "Register" : "Login";
+            event.target.innerText = isRegisterMode ? "Already have an account? Login" : "Don't have an account? Register";
+        }
+
+        async function handleAuth() {
+            const username = document.getElementById('authUsername').value;
+            const password = document.getElementById('authPassword').value;
+            const endpoint = isRegisterMode ? '/customer/register' : '/customer/login';
+
+            try {
+                const res = await fetch(API_URL + endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    if (isRegisterMode) {
+                        alert("Registration successful! Please login.");
+                        toggleAuthMode();
+                    } else {
+                        localStorage.setItem('customerToken', data.accessToken);
+                        localStorage.setItem('customerName', data.username);
+                        currentUser = { token: data.accessToken, username: data.username };
+                        updateUIForLogin();
+                        document.getElementById('authModal').style.display = 'none';
+                    }
+                } else {
+                    alert(data.message);
+                }
+            } catch (e) { alert("Error connecting to server"); }
+        }
+
+        function logout() {
+            localStorage.removeItem('customerToken');
+            localStorage.removeItem('customerName');
+            currentUser = null;
+            location.reload();
+        }
+
+        async function openHistory() {
+            document.getElementById('historyModal').style.display = 'block';
+            const listDiv = document.getElementById('historyList');
+            listDiv.innerHTML = 'Loading...';
+
+            try {
+                const res = await fetch(API_URL + '/my-orders', {
+                    headers: { 'Authorization': `Bearer ${currentUser.token}` }
+                });
+                const orders = await res.json();
+                listDiv.innerHTML = '';
+
+                if (orders.length === 0) listDiv.innerHTML = '<p>No orders found.</p>';
+
+                orders.forEach(o => {
+                    listDiv.innerHTML += `
+                        <div class="order-card">
+                            <b>Order #${o.id}</b> <span style="float:right">${o.status}</span><br>
+                            <small>${o.createdAt}</small><br>
+                            Total: $${o.total || 'N/A'}
+                        </div>
+                    `;
+                });
+            } catch (e) { listDiv.innerHTML = 'Failed to load orders.'; }
+        }
+
+        // --- Medicine & Cart Logic (Same as before) ---
+        async function loadMedicines() {
+            const res = await fetch(`${API_URL}/medicines`);
+            medicines = await res.json();
+            displayMedicines(medicines);
+        }
+
+        function displayMedicines(data) {
+            const list = document.getElementById('medicineList');
+            list.innerHTML = '';
+            data.forEach(med => {
+                list.innerHTML += `
+                    <div class="medicine-card">
+                        <div>
+                            <h3 style="margin:0">${med.name} ${med.requiresPrescription ? '<span style="color:red; font-size:10px">(Rx)</span>' : ''}</h3>
+                            <small>${med.genericName || 'General'}</small><br>
+                            <small>Stock: ${med.stock}</small>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="price">$${med.price}</div>
+                            <button class="btn" onclick="addToCart(${med.id})">Add +</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        document.getElementById('searchBar').addEventListener('keyup', (e) => {
+            const term = e.target.value.toLowerCase();
+            displayMedicines(medicines.filter(m => m.name.toLowerCase().includes(term)));
+        });
+
+        function addToCart(id) {
+            const med = medicines.find(m => m.id == id);
+            if (med.stock <= 0) return alert("Out of stock");
+            const existing = cart.find(item => item.id == id);
+            if (existing) {
+                if (existing.qty + 1 > med.stock) return alert("Not enough stock");
+                existing.qty++;
+            } else {
+                cart.push({ ...med, qty: 1 });
+            }
+            updateCartCount();
+            event.target.innerText = "Added!";
+            setTimeout(() => event.target.innerText = "Add +", 1000);
+        }
+
+        function updateCartCount() {
+            document.getElementById('cartCount').innerText = cart.reduce((sum, item) => sum + item.qty, 0);
+        }
+
+        function openCart() {
+            const modal = document.getElementById('cartModal');
+            const itemsDiv = document.getElementById('cartItems');
+            if (cart.length === 0) itemsDiv.innerHTML = '<p>Cart is empty</p>';
+            else {
+                itemsDiv.innerHTML = cart.map(i => `<div style="display:flex;justify-content:space-between"><span>${i.name} (x${i.qty})</span><span>$${(i.price * i.qty).toFixed(2)}</span></div>`).join('');
+                const total = cart.reduce((s, i) => s + (i.price * i.qty), 0);
+                itemsDiv.innerHTML += `<hr><h3 style="text-align:right">Total: $${total.toFixed(2)}</h3>`;
+            }
+            modal.style.display = 'block';
+        }
+
+        function closeCart() { document.getElementById('cartModal').style.display = 'none'; }
+
+        async function placeOrder() {
+            const name = document.getElementById('custName').value;
+            const phone = document.getElementById('custPhone').value;
+            const address = document.getElementById('custAddress').value;
+            const fileInput = document.getElementById('prescriptionFile');
+
+            if (!name || !phone || !address) return alert("Please fill all details");
+            if (cart.length === 0) return alert("Cart empty");
+
+            const needsRx = cart.some(i => i.requiresPrescription);
+            let prescriptionPath = null;
+
+            if (needsRx && fileInput.files.length > 0) {
+                const formData = new FormData();
+                formData.append('prescription', fileInput.files[0]);
+                const upRes = await fetch(`${API_URL}/upload-prescription`, { method: 'POST', body: formData });
+                const upData = await upRes.json();
+                prescriptionPath = upData.filePath;
+            } else if (needsRx) return alert("Prescription required");
+
+            const orderData = {
+                customerName: name,
+                customerPhone: phone,
+                deliveryAddress: address,
+                prescriptionImage: prescriptionPath,
+                items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+                userId: currentUser ? currentUser.userId : null // Not strictly needed if we use token, but backend handles it
+            };
+
+            // Note: Backend needs modification to accept userId properly from token ideally, 
+            // but for now we send it if we had it (we modified my-orders to use token instead)
+
+            try {
+                const res = await fetch(`${API_URL}/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+                if (res.ok) {
+                    alert("Order Placed!");
+                    cart = [];
+                    updateCartCount();
+                    closeCart();
+                    loadMedicines();
+                } else {
+                    const data = await res.json();
+                    alert("Error: " + data.message);
+                }
+            } catch (e) { alert("Server error"); }
+        }
+    </script>
+</body>
+
+</html>
