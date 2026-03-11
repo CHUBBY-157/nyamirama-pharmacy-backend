@@ -15,7 +15,7 @@ const SECRET_KEY = 'nyamirama_secret_key_2024';
 
 // --- MIDDLEWARE ---
 app.use(cors());
-app.use(express.json());
+app.use(express.static('public'));
 
 const uploadDir = './uploads';
 if (!fs.existsSync(uploadDir)) {
@@ -336,10 +336,10 @@ app.patch('/api/orders/:id', authenticateToken, async (req, res) => {
 // Upload Prescription
 app.post('/api/upload-prescription', upload.single('prescription'), (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-    const fileUrl = `http://192.168.0.186:5000/uploads/${req.file.filename}`;
+    const fileUrl = `/uploads/${req.file.filename}`;
     res.status(200).json({ message: 'Uploaded', filePath: fileUrl });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
 });
